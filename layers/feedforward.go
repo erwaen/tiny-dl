@@ -3,6 +3,7 @@ package layers
 import (
 	"math/rand"
 	"time"
+	"github.com/erwaen/tiny-dl/activations"
 )
 
 type FeedForwardLayer struct {
@@ -34,4 +35,21 @@ func NewFeedForwardLayer(inputSize, outputSize int, seed ...int64) *FeedForwardL
 		Weights: weights,
 		Bias:    bias,
 	}
+}
+
+func (l *FeedForwardLayer) ForwardPass(inputs []float64) []float64 {
+	l.Inputs = inputs
+
+	outputs := make([]float64, len(l.Weights))
+	for i := range l.Weights {
+		sum := l.Bias[i]
+		for j, w := range l.Weights[i] {
+			sum += w * inputs[j]
+		}
+
+		outputs[i] = activations.Gelu(sum)
+	}
+
+	l.Outputs = outputs
+	return outputs
 }
