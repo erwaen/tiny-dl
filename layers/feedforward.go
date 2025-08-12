@@ -9,13 +9,15 @@ import (
 )
 
 type FeedForwardLayer struct {
-	Weights [][]float64
-	Bias    []float64
-	Inputs  []float64
-	Outputs []float64
+	Weights        [][]float64
+	Bias           []float64
+	Inputs         []float64
+	Outputs        []float64
+	PreActivations []float64
+	LR             float64
 }
 
-func NewFeedForwardLayer(inputSize, outputSize int, seed ...int64) *FeedForwardLayer {
+func NewFeedForwardLayer(inputSize, outputSize int, lr float64, seed ...int64) *FeedForwardLayer {
 	var rng *rand.Rand
 	if len(seed) > 0 {
 		rng = rand.New(rand.NewSource(seed[0]))
@@ -36,12 +38,18 @@ func NewFeedForwardLayer(inputSize, outputSize int, seed ...int64) *FeedForwardL
 	return &FeedForwardLayer{
 		Weights: weights,
 		Bias:    bias,
+		LR:      lr,
 	}
 }
 
 func (l *FeedForwardLayer) ForwardPass(inputs []float64) []float64 {
 	l.Inputs = inputs
-	outputs := make([]float64, len(l.Weights))
+	nOuts := len(l.Weights)
+	if len(l.PreActivations) != nOuts {
+		l.PreActivations = make([]float64, nOuts)
+	}
+
+	outputs := make([]float64, nOuts)
 
 	var wg sync.WaitGroup
 	wg.Add(len(l.Weights))
@@ -55,6 +63,7 @@ func (l *FeedForwardLayer) ForwardPass(inputs []float64) []float64 {
 				sum += w * inputs[j]
 			}
 
+			l.PreActivations[i]=sum
 			outputs[i] = activations.Gelu(sum)
 		}(i)
 	}
@@ -63,4 +72,19 @@ func (l *FeedForwardLayer) ForwardPass(inputs []float64) []float64 {
 
 	l.Outputs = outputs
 	return outputs
+}
+
+func (l *FeedForwardLayer) BackwardPass(gradients []float64) []float64 {
+	gradInputs := make([]float64, len(l.Inputs))
+
+	for i := range l.Weights {
+		ActPrime := activations.GeluPrime(l.Outputs[i])
+		g := gradients[i] * ActPrime
+		for j := range l.Weights[i] {
+			gradInputs[j] += l.Weights[i][j] * g
+			l.Weights[i][j] -= l.LR * g * l.Inputs[j]
+		}
+		l.Bias[i] -= l.LR * g
+	}
+	return gradInputs
 }
