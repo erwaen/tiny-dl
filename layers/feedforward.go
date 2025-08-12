@@ -78,7 +78,7 @@ func (l *FeedForwardLayer) BackwardPass(gradients []float64) []float64 {
 	gradInputs := make([]float64, len(l.Inputs))
 
 	for i := range l.Weights {
-		ActPrime := activations.GeluPrime(l.Outputs[i])
+		ActPrime := activations.GeluPrime(l.PreActivations[i]) 
 		g := gradients[i] * ActPrime
 		for j := range l.Weights[i] {
 			gradInputs[j] += l.Weights[i][j] * g
