@@ -13,7 +13,7 @@ import (
 func makeXORData(n int) ([][]float64, [][]float64) {
 	x := make([][]float64, n)
 	y := make([][]float64, n)
-	for i := 0; i < n; i++ {
+	for i := range x {
 		a := float64(rand.Intn(2))
 		b := float64(rand.Intn(2))
 		x[i] = []float64{a, b}
@@ -24,7 +24,7 @@ func makeXORData(n int) ([][]float64, [][]float64) {
 func main() {
 	rand.Seed(time.Now().UnixNano())
 
-	// Create dataset
+	// dataset
 	xTrain, yTrain := makeXORData(200)
 	xVal, yVal := makeXORData(50)
 
